@@ -27,10 +27,15 @@ export function maskPii(text: string): string {
   );
 
   // 2. 국내 휴대전화
-  masked = masked.replace(
-    /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g,
-    "[전화번호]"
-  );
+  // 아래 패턴 세트는 server.py, demo/assets/radar.js, workers/email-inbound/src/normalize.ts 와 같아야 한다.
+  // 같은 입력표(data/pii_cases.json)로 tests/test_pii_masking.py 가 네 곳을 대조한다.
+  masked = masked.replace(/(?<!\d)\+\d{1,3}[-\s]?\d{2,4}[-\s]?\d{3,4}[-\s]?\d{4}(?!\d)/g, "[전화번호]");
+  masked = masked.replace(/(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)/g, "[주민번호]");
+  masked = masked.replace(/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g, "[카드번호]");
+  masked = masked.replace(/(?:계좌(?:번호)?|account)\s*[:=]?\s*(?:\d[-\s]?){8,20}/gi, "[계좌번호]");
+  masked = masked.replace(/(?<!\d)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/g, "[전화번호]");
+  masked = masked.replace(/(?<!\d)0(?:2|[3-6][1-5])[-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/g, "[전화번호]");
+  masked = masked.replace(/(?<!\d)\d{3}[-\s]\d{2}[-\s]\d{5}(?!\d)/g, "[사업자번호]");
 
   // 3. 하이픈 구분 주문번호
   masked = masked.replace(

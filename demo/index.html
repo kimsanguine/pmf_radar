@@ -107,7 +107,7 @@
           <dd>제품이 시장에 진짜 필요한지 — 즉 "이걸 만들었더니 정말 사람들이 쓰는가" 여부예요. 고객 문의에서 PMF 신호를 잡아낸다는 게 이 도구의 핵심.</dd>
 
           <dt>PII 마스킹 (Personal Information Masking)</dt>
-          <dd>이름·전화번호·주소 같은 개인정보를 <em>분석 전에 자동으로 가려주는 작업</em>이에요. 원본 메시지는 안전하게 보관됩니다.</dd>
+          <dd>이메일, 전화번호, 카드번호, 주민번호, 계좌번호처럼 형식이 정해진 개인정보와 "김민지 님"처럼 호칭이 붙은 이름을 <em>분석 전에 자동으로 가려주는 작업</em>이에요. 호칭 없는 이름과 주소는 자동으로 가리지 못하니 붙여 넣기 전에 지워 주세요. 원본 메시지는 안전하게 보관됩니다.</dd>
 
           <dt>Push / Anxiety / Workaround / Trigger</dt>
           <dd>hplan 에서 가져온 <strong>4 가지 PMF 신호 분류</strong>. "고객이 무엇에 밀려서 / 무엇을 걱정해서 / 어떻게 임시방편으로 / 어떤 계기에" 우리 제품을 찾는지 자동으로 태깅합니다.</dd>
@@ -124,7 +124,7 @@
 
   <section class="stats" aria-label="summary metrics">
     <div class="stat"><b id="metricInquiries">01 INPUT</b><span>4채널 문의 수집</span><small>카카오 · 채널톡 · CSV · 수동</small></div>
-    <div class="stat"><b id="metricChannels">02 MASK</b><span>PII 마스킹</span><small>이름 · 전화 · 이메일 자동 가림</small></div>
+    <div class="stat"><b id="metricChannels">02 MASK</b><span>PII 마스킹</span><small>전화 · 이메일 · 카드 · 호칭 이름 자동 가림</small></div>
     <div class="stat"><b id="metricClusters">03 ROUTE</b><span>답변 분기</span><small id="classificationMode">초안 또는 사람 검토</small></div>
     <div class="stat"><b id="metricBuild">04 PLAN</b><span>개선 후보 연결</span><small id="modelMetric">Radar → hplan Backlog</small></div>
   </section>
@@ -410,6 +410,7 @@
               <div class="oc-field-row">
                 <span class="mini-label">label_hint (분류 힌트)</span>
                 <select id="ocLabelHint" class="oc-select" aria-label="분류 힌트 선택">
+                  <option value="" selected>자동 분류 (권장)</option>
                   <option value="setup">setup — 설치/시작 문제</option>
                   <option value="practice_blocker">practice_blocker — 실습 막힘</option>
                   <option value="concept_confusion">concept_confusion — 개념 혼동</option>
@@ -421,7 +422,7 @@
                   <option value="visualization">visualization — 시각화 요청</option>
                   <option value="praise">praise — 칭찬/긍정 반응</option>
                   <option value="community">community — 커뮤니티/운영</option>
-                  <option value="other" selected>other — 기타</option>
+                  <option value="other">other — 기타</option>
                 </select>
               </div>
               <div class="oc-counter" id="ocCounter" aria-live="polite">
@@ -433,7 +434,7 @@
               <div class="oc-policy-note" role="note">
                 <b>정책 안내</b>
                 수동 입력만 허용 — 자동 수집은 약관·법률 이슈로 차단됩니다.<br>
-                클라이언트에서 이메일·전화번호를 1차 가림 후 서버에서 최종 마스킹합니다.<br>
+                클라이언트에서 이메일·전화·카드·주민번호·계좌번호를 1차 가림 후 서버에서 최종 마스킹합니다. 호칭 없는 이름과 주소는 자동으로 가리지 못하니 붙여 넣기 전에 지워 주세요.<br>
                 운영자가 직접 붙여넣기한 메시지만 분석됩니다.
               </div>
             </div>
@@ -606,6 +607,7 @@
  </div>
 </footer>
 
-  <script src="assets/radar.js?v=20261124-inbox" defer></script>
+  <script src="assets/radar-rules.js?v=20261222-rules" defer></script>
+  <script src="assets/radar.js?v=20261222-rules" defer></script>
 </body>
 </html>

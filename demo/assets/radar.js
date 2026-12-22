@@ -1,8 +1,5 @@
 /* radar.habix.ai 데모 페이지 JS — index.html 에서 분리 (Round 2 monolith split, 2026-05-18) */
 
-    /* Hold 계열 버블 색 (categoryRules.praise / .other 공용) */
-    const HOLD_COLOR = "#9a9288";
-
     /**
      * 에러를 console + addLog(logArea) 로 표면화한다.
      * @param {string} context  어느 함수/작업에서 발생했는지
@@ -24,97 +21,6 @@
       { id: "inq-039", channel: "mock_kakao", segment: "예비 수강생", message: "강의 소개 페이지에서 완성 결과물을 먼저 보고 싶습니다. 뭘 만들게 되는지 보이면 결제할 것 같아요.", label_hint: "buying_trigger" },
       { id: "inq-049", channel: "mock_kakao", segment: "강의 팬", message: "와 이건 진짜 멋집니다. 그냥 툴 강의가 아니라 일하는 방식이 바뀌는 느낌이에요.", label_hint: "praise" }
     ];
-
-    const categoryRules = {
-      setup: {
-        name: "설치 실패", color: "var(--red)", decisionType: "build", risk: 5,
-        push: "첫 설치와 환경 차이에서 강의 시작 전 이탈이 발생",
-        anxiety: "내 컴퓨터만 다른 것 같고 시작도 못 한다는 불안",
-        decision: "OS별 복구 체크포인트와 에러북을 먼저 만든다",
-        reply: "사용 중인 OS와 에러 문구를 확인한 뒤, 해당 체크포인트부터 안내하겠습니다.",
-        hold: "운영자 확인 없는 원격 디버깅 자동화"
-      },
-      practice_blocker: {
-        name: "반복 막힘", color: "var(--red)", decisionType: "build", risk: 5,
-        push: "실습 중 같은 질문이 반복되고 운영자가 수동 답변을 반복",
-        anxiety: "어디서부터 다시 해야 할지 몰라 흐름이 끊김",
-        decision: "체크포인트별 복구 파일과 에러 리포트 템플릿을 만든다",
-        reply: "지금 막힌 단계와 화면 캡처를 기준으로 복구 체크포인트를 안내하겠습니다.",
-        hold: "모든 질문을 일반 FAQ로만 처리"
-      },
-      concept_confusion: {
-        name: "PM 사고 연결", color: "var(--red)", decisionType: "build", risk: 4,
-        push: "도구 사용법과 PM 판단 사이의 연결이 약하게 느껴짐",
-        anxiety: "멋진 기술을 봐도 PM 역량으로 남지 않을 수 있음",
-        decision: "각 실습 앞에 PM 개념 카드와 hplan Gate 장면을 배치한다",
-        reply: "이 문의는 기능 문제가 아니라 PM 판단 연결 문제로 보고 보강하겠습니다.",
-        hold: "CLI 기능 설명만 더 늘리기"
-      },
-      output_quality: {
-        name: "품질판단", color: "var(--red)", decisionType: "build", risk: 4,
-        push: "AI 산출물은 나오지만 승인 기준이 없음",
-        anxiety: "틀린 결과를 그대로 업무에 쓸까 봐 불안",
-        decision: "good/bad 예시와 채점 루브릭을 추가한다",
-        reply: "좋은 결과와 위험한 결과를 나눠 볼 수 있는 루브릭 예시를 함께 드리겠습니다.",
-        hold: "예쁜 결과물 갤러리만 추가"
-      },
-      visualization: {
-        name: "시각화 니즈", color: "var(--yellow)", decisionType: "interview", risk: 3,
-        push: "텍스트 결과만으로는 강의 임팩트와 공유성이 약함",
-        anxiety: "동료나 이해관계자에게 설명하기 어려움",
-        decision: "공유 가능한 PMF Radar와 evidence flow를 실습 결과물로 만든다",
-        reply: "문의 묶음이 어떤 제품 판단으로 바뀌는지 시각화 예시를 먼저 보여드리겠습니다.",
-        hold: "테이블 컬럼만 늘린 대시보드"
-      },
-      privacy: {
-        name: "개인정보", color: "var(--green)", decisionType: "guardrail", risk: 5,
-        push: "실제 상담 데이터를 쓰고 싶지만 개인정보가 장벽",
-        anxiety: "회사 데이터 유출과 보안 규정 위반",
-        decision: "익명화 루틴과 발송 전 human review 정책을 먼저 둔다",
-        reply: "실데이터 사용 전에는 익명화 샘플과 보관/삭제 기준부터 확인하겠습니다.",
-        hold: "개인정보가 섞인 원문을 분석 엔진에 바로 전송"
-      },
-      refund_price: {
-        name: "구매 불안", color: "var(--yellow)", decisionType: "interview", risk: 4,
-        push: "구매 전 난이도와 결과물이 상상되지 않음",
-        anxiety: "가격 대비 내 업무에 남는 것이 없을 수 있음",
-        decision: "완성 결과물, 난이도 비교, 설치 없는 체험 경로를 먼저 보여준다",
-        reply: "구매 전 확인할 수 있는 결과물 샘플과 난이도 기준을 먼저 안내드리겠습니다.",
-        hold: "가격 할인만으로 불안 해소"
-      },
-      buying_trigger: {
-        name: "구매 트리거", color: "var(--yellow)", decisionType: "interview", risk: 3,
-        push: "내 상황에 맞는 적용 사례가 보이면 결제 의지가 생김",
-        anxiety: "내 업무에 그대로 적용될지 확신 부족",
-        decision: "업무별 적용 사례와 3분 데모 영상을 랜딩에 둔다",
-        reply: "요청하신 업무 맥락에 맞춘 샘플 결과물을 먼저 보여드리겠습니다.",
-        hold: "범용 AI 자동화라고 넓게만 말하기"
-      },
-      retention: {
-        name: "재방문/재수강", color: "var(--yellow)", decisionType: "interview", risk: 3,
-        push: "업데이트와 반복 활용 기대가 있으나 체계가 부족함",
-        anxiety: "버전 변경이나 업무 적용 실패로 다시 쓰지 않을 수 있음",
-        decision: "업무별 starter kit와 업데이트 알림 루틴을 검증한다",
-        reply: "업데이트 기준과 다시 적용할 수 있는 starter kit 방향을 확인하겠습니다.",
-        hold: "모든 업무 템플릿을 한 번에 제작"
-      },
-      praise: {
-        name: "칭찬", color: HOLD_COLOR, decisionType: "hold", risk: 1,
-        push: "감탄은 있으나 반복 행동은 아직 없음",
-        anxiety: "후기와 제품 증거를 혼동할 수 있음",
-        decision: "후기 후보로 보관하고 build evidence로 과대해석하지 않는다",
-        reply: "좋게 봐주셔서 감사합니다. 어떤 장면이 가장 도움이 됐는지도 확인하겠습니다.",
-        hold: "칭찬만 보고 기능 우선순위 결정"
-      },
-      other: {
-        name: "기타 신호", color: HOLD_COLOR, decisionType: "hold", risk: 2,
-        push: "아직 PMF evidence로 쓰기에는 맥락이 부족함",
-        anxiety: "막연한 의견을 제품 요구사항으로 오해할 수 있음",
-        decision: "추가 인터뷰 전까지 보관한다",
-        reply: "맥락을 조금 더 확인한 뒤 제품 개선 후보로 분류하겠습니다.",
-        hold: "맥락 없는 단일 의견을 바로 개발"
-      }
-    };
 
     const state = {
       inquiries: [],
@@ -177,29 +83,6 @@
       return "manual";
     }
 
-    function inferCategory(item) {
-      if (item.label_hint && categoryRules[item.label_hint]) return item.label_hint;
-      const message = item.message || item.raw_message || "";
-      if (/개인정보|법무|보안|삭제|보관/.test(message)) return "privacy";
-      if (/설치|npm|zsh|윈도우|맥|터미널/.test(message)) return "setup";
-      if (/환불|가격|결제|구매 전|고민/.test(message)) return "refund_price";
-      if (/시각화|대시보드|지도|흐름도|차트/.test(message)) return "visualization";
-      if (/기준|루브릭|품질|맞는지|틀린지|평가/.test(message)) return "output_quality";
-      if (/PMF|JTBD|PM 사고|사업 판단|hplan/.test(message)) return "concept_confusion";
-      if (/반복|막히|에러|복구|질문/.test(message)) return "practice_blocker";
-      if (/결제|사례|데모|보고 싶/.test(message)) return "buying_trigger";
-      if (/재수강|업데이트|다시|starter|스타터/.test(message)) return "retention";
-      if (/멋지|신기|좋았|와 /.test(message)) return "praise";
-      return "other";
-    }
-
-    function evidenceStrength(item, rule) {
-      const message = item.message || item.raw_message || "";
-      if (rule.risk >= 5 || /환불|40분|법무|개인정보|결제|이탈|막히/.test(message)) return "strong";
-      if (rule.risk >= 3 || message.length > 34) return "medium";
-      return "weak";
-    }
-
     function priorityOf(rule, strength) {
       const add = strength === "strong" ? 0 : strength === "medium" ? -1 : -2;
       return Math.max(1, Math.min(5, rule.risk + add));
@@ -209,10 +92,11 @@
       if (item && item.__signal) return item.__signal;
       const category = inferCategory(item);
       const rule = categoryRules[category] || categoryRules.other;
-      const strength = evidenceStrength(item, rule);
+      const raw = item.message || item.raw_message || "";
+      const evidence = evidenceFlags(raw);
+      const strength = evidenceStrength(item, rule, evidence);
       const channel = normalizeChannel(item.channel || item.source || "");
       const segment = item.segment || item.customer_segment || "manual import";
-      const raw = item.message || item.raw_message || "";
       return {
         id: item.id || `manual-${index + 1}`,
         channel,
@@ -228,9 +112,10 @@
         decision: rule.decision,
         reply: rule.reply,
         hold: rule.hold,
-        workaround: "수동 문의 확인 또는 운영자 반복 답변",
-        trigger: "반복 문의, 구매/이탈 표현, 업무 적용 의지가 보일 때",
-        evidence_reason: `${strength} evidence by local rule`
+        workaround: evidenceQuote(evidence, "workaround") || evidenceQuote(evidence, "repeat") || "원문에서 확인되지 않음",
+        trigger: evidenceQuote(evidence, "money_or_churn") || "원문에서 확인되지 않음",
+        evidence,
+        evidence_reason: evidenceReason(strength, evidence)
       };
     }
 
@@ -373,7 +258,7 @@
       if (!cluster) return;
       const signal = cluster.signals.find((item) => item.strength === "strong") || cluster.signals[0];
       quoteText.textContent = `"${signal.raw}"`;
-      quoteMeta.textContent = `${signal.strength} · ${signal.channel} · ${cluster.signals.length}건`;
+      quoteMeta.textContent = `${signal.strength}(규칙 제안, 사람이 확정) · ${signal.channel} · ${cluster.signals.length}건 · ${signal.evidence_reason}`;
       pushText.textContent = signal.push;
       anxietyText.textContent = signal.anxiety;
       decisionText.textContent = signal.decision;
@@ -460,7 +345,7 @@
         const sample = cluster.signals ? cluster.signals[0] : cluster;
         return `
           <article class="backlog-item">
-            <b>${cluster.decisionType.toUpperCase()} · ${cluster.name || cluster.title}</b>
+            <b>${decisionLabel(cluster.decisionType)} · ${cluster.name || cluster.title}</b>
             <p>${sample.decision || sample.next_action}</p>
             <div class="status-line"><span>${cluster.signals ? `${cluster.signals.length} signals` : "hplan backlog"}</span><span>${cluster.strong || sample.why || "review"}</span></div>
           </article>
@@ -489,7 +374,7 @@
         "",
         "## Evidence-backed backlog",
         ...backlog.flatMap((cluster, index) => [
-          `${index + 1}. ${cluster.decisionType.toUpperCase()} · ${cluster.name}`,
+          `${index + 1}. ${decisionLabel(cluster.decisionType)} · ${cluster.name}`,
           `   - evidence: ${cluster.signals.length} signals / ${cluster.strong} strong`,
           `   - hplan decision: ${cluster.signals[0].decision}`,
           `   - not now: ${cluster.signals[0].hold}`
@@ -770,8 +655,17 @@
       let masked = text;
       // 이메일
       masked = masked.replace(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g, "[이메일]");
-      // 전화번호 (한국 휴대폰)
-      masked = masked.replace(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, "[전화번호]");
+      // 아래 패턴 세트는 server.py, workers/_shared/mask-pii.ts, workers/email-inbound/src/normalize.ts 와 같아야 한다.
+      // 같은 입력표(data/pii_cases.json)로 tests/test_pii_masking.py 가 네 곳을 대조한다.
+      // lookbehind 는 Safari 16.3 이하에서 문법 오류로 스크립트 전체를 멈추므로 앞 글자를 잡아 되돌려 쓴다.
+      const keepPrefix = (token) => (_all, prefix) => prefix + token;
+      masked = masked.replace(/(^|\D)\+\d{1,3}[-\s]?\d{2,4}[-\s]?\d{3,4}[-\s]?\d{4}(?!\d)/g, keepPrefix("[전화번호]"));
+      masked = masked.replace(/(^|\D)\d{6}[-\s]?[1-8]\d{6}(?!\d)/g, keepPrefix("[주민번호]"));
+      masked = masked.replace(/(^|\D)(?:\d[ -]?){13,19}(?!\d)/g, keepPrefix("[카드번호]"));
+      masked = masked.replace(/(?:계좌(?:번호)?|account)\s*[:=]?\s*(?:\d[-\s]?){8,20}/gi, "[계좌번호]");
+      masked = masked.replace(/(^|\D)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/g, keepPrefix("[전화번호]"));
+      masked = masked.replace(/(^|\D)0(?:2|[3-6][1-5])[-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/g, keepPrefix("[전화번호]"));
+      masked = masked.replace(/(^|\D)\d{3}[-\s]\d{2}[-\s]\d{5}(?!\d)/g, keepPrefix("[사업자번호]"));
       // 주문번호 패턴 (숫자 3-4자리-4자리-4자리)
       masked = masked.replace(/\b\d{3,4}[-\s]\d{4}[-\s]\d{4}\b/g, "[주문번호]");
       // 알파벳 대문자 코드 + 6자리 이상 숫자 (주문번호 유형)
@@ -793,7 +687,7 @@
         id: `paste-${n + 1}-${ts}`,
         source: "kakao_openchat_manual",
         channel: "openchat",
-        segment: segment || "openchat (수동입력)",
+        segment: ocClientMaskPii(segment || "openchat (수동입력)"),
         message: ocClientMaskPii(line),
         label_hint: labelHint || "other"
       }));

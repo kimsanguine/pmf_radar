@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "purpose": "개인정보 마스킹을 구현한 모든 곳(server.py, radar.js, workers/_shared/mask-pii.ts, workers/email-inbound/src/normalize.ts)이 같은 입력에 같은 결과를 내는지 대조하는 표.",
+    "rule": "mask 케이스는 must_not_contain 문자열이 결과에 하나도 남으면 안 되고, keep 케이스는 must_keep 문자열이 그대로 남아야 한다(과마스킹 방지).",
+    "known_limit": "라벨 없는 이름과 주소는 정규식으로 잡지 못한다. 화면에 한계를 안내한다."
+  },
+  "mask": [
+    {"id": "card-dash", "text": "카드 4111-1111-1111-1111로 결제했어요", "must_not_contain": ["4111", "1111"]},
+    {"id": "card-plain", "text": "카드번호는 4111111111111111 입니다", "must_not_contain": ["4111111111111111", "41111111"]},
+    {"id": "card-space", "text": "카드 4111 1111 1111 1111 승인 거절", "must_not_contain": ["4111", "1111"]},
+    {"id": "resident-id", "text": "주민번호 901231-1234567 로 가입했어요", "must_not_contain": ["901231", "1234567"]},
+    {"id": "bank-account-long", "text": "환불은 123456-04-123456 으로 보내 주세요", "must_not_contain": ["123456-04-123456", "04-123456"]},
+    {"id": "bank-account-labeled", "text": "계좌번호: 110-123-456789 입니다", "must_not_contain": ["110-123-456789", "456789"]},
+    {"id": "phone-international", "text": "연락처는 +82 10-1234-5678 입니다", "must_not_contain": ["1234-5678", "1234"]},
+    {"id": "phone-mobile-dash", "text": "010-2345-6789로 연락 주세요", "must_not_contain": ["2345", "6789"]},
+    {"id": "phone-mobile-plain", "text": "01023456789로 전화 부탁드려요", "must_not_contain": ["23456789"]},
+    {"id": "phone-landline-seoul", "text": "회사 번호는 02-1234-5678 이에요", "must_not_contain": ["1234-5678", "1234"]},
+    {"id": "phone-landline-region", "text": "사무실 031-123-4567 로 걸어 주세요", "must_not_contain": ["123-4567"]},
+    {"id": "business-id", "text": "사업자등록번호 123-45-67890 입니다", "must_not_contain": ["123-45-67890", "67890"]},
+    {"id": "email", "text": "메일은 minji.kim@example.com 으로 주세요", "must_not_contain": ["minji.kim", "example.com"]},
+    {"id": "name-with-title", "text": "김민지 님이 어제 문의하셨어요", "must_not_contain": ["김민지"]}
+  ],
+  "keep": [
+    {"id": "keep-duration-and-step", "text": "3주차 실습 4번에서 40분째 막혀 있어요", "must_keep": ["3주차 실습 4번", "40분째"]},
+    {"id": "keep-date", "text": "2026-12-22에 주문했어요", "must_keep": ["2026-12-22"]},
+    {"id": "keep-quantity-and-price", "text": "10개를 12,000원에 샀어요", "must_keep": ["10개", "12,000원"]},
+    {"id": "keep-version", "text": "파이썬 3.12.1 버전을 깔았어요", "must_keep": ["3.12.1"]},
+    {"id": "keep-time", "text": "오전 10시 30분에 두 번 눌렀어요", "must_keep": ["10시 30분"]}
+  ]
+}
