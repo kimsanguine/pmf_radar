@@ -23,6 +23,7 @@
     ];
 
     const CONFIRM_KEY = "radar_confirmed_strength_v1";
+    const CATEGORY_KEY = "radar_confirmed_category_v1";
 
     /* 개인 정보 보호 모드 등에서 저장소를 못 쓰는 브라우저가 있어 읽고 쓰기를 막아 둔다. */
     function readStored(key) {
@@ -35,6 +36,7 @@
 
     function saveConfirmations() {
       writeStored(CONFIRM_KEY, serializeConfirmations(state.confirmedStrength));
+      writeStored(CATEGORY_KEY, serializeConfirmations(state.confirmedCategory));
     }
 
     const state = {
@@ -51,6 +53,7 @@
       selectedCluster: 0,
       reviewStatus: new Map(),
       confirmedStrength: restoreConfirmations(readStored(CONFIRM_KEY)),
+      confirmedCategory: restoreCategoryOverrides(readStored(CATEGORY_KEY)),
       myIds: new Set(),
       currentSignalId: null
     };
@@ -438,10 +441,16 @@
         const rule = categoryRules[signal.category] || categoryRules.other;
         const source = signal.source === "local" ? "브라우저 규칙" : state.mode === "gpt" ? "AI 분석" : "브라우저 규칙";
         const who = signal.human_confirmed ? "사람이 확정" : "규칙 제안";
+        const kind = signal.human_category ? "분류는 사람이 확정" : "분류는 제안";
         return `
           <article class="review-item">
-            <b>${escapeHtml(signal.clusterName)} · ${signal.strength}(${who})</b>
+            <b>${escapeHtml(signal.clusterName)}(${kind}) · ${signal.strength}(${who})</b>
             <p>"${escapeHtml(signal.raw)}"</p>
+            <label class="mini-label">분류 고치기
+              <select class="oc-select" data-category-id="${escapeHtml(signal.id)}">
+                ${Object.entries(categoryRules).map(([key, value]) => `<option value="${key}"${key === signal.category ? " selected" : ""}>${escapeHtml(value.name)}</option>`).join("")}
+              </select>
+            </label>
             ${signal.disagreement ? `<p class="adapter-note">AI 분류: "${escapeHtml(categoryRules[signal.disagreement.ai].name)}" / 브라우저 규칙 분류: "${escapeHtml(categoryRules[signal.disagreement.rule].name)}". 어느 쪽이 맞는지 사람이 확인해 주세요.</p>` : ""}
             <div class="status-line"><span>${escapeHtml(decisionLabel(rule.decisionType))}</span><span>${source} · ${escapeHtml(signal.evidence_reason)}</span></div>
             <div class="review-actions inline" aria-label="강도 확정">
@@ -449,11 +458,49 @@
             </div>
           </article>`;
       }).join("");
+      list.querySelectorAll("[data-category-id]").forEach((select) => select.addEventListener("change", () => {
+        state.confirmedCategory.set(select.dataset.categoryId, select.value);
+        saveConfirmations();
+        renderAll();
+      }));
       list.querySelectorAll("[data-confirm-id]").forEach((button) => button.addEventListener("click", () => {
         state.confirmedStrength.set(button.dataset.confirmId, button.dataset.confirmLevel);
         saveConfirmations();
         renderAll();
       }));
+    }
+
+    /* 내 입력 결과를 signal-to-growth 가 가져오는 JSONL 로 만든다. 마스킹된 문장만 들어간다. */
+    async function buildJsonl() {
+      const secret = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const createdAt = new Date().toISOString();
+      const mine = state.signals.filter((signal) => state.myIds.has(signal.id));
+      const records = await Promise.all(mine.map((signal) => toBridgeRecord({
+        id: signal.id,
+        source: "manual_import",
+        message_id: signal.id,
+        channel: "manual_import",
+        segment: signal.segment,
+        masked_message: ocClientMaskPii(signal.raw),
+        hitl_required: Boolean(signal.disagreement),
+        product_scope: "other",
+        created_at: createdAt
+      }, secret)));
+      return records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
+    }
+
+    async function downloadJsonl() {
+      const text = await buildJsonl();
+      if (!text) {
+        addLog("내보낼 내 입력 결과가 없습니다. 먼저 문의를 붙여 넣고 분석해 주세요.");
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([text], { type: "application/x-ndjson" }));
+      link.download = `pmf-radar-export-${new Date().toISOString().slice(0, 10)}.jsonl`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      addLog(`signal-to-growth용 JSONL ${text.trim().split("\n").length}건을 내려받았습니다.`);
     }
 
     function confirmStrength(level) {
@@ -465,7 +512,8 @@
 
     function renderAll() {
       const base = state.mode === "gpt" && state.gptSignals.length ? state.gptSignals : state.inquiries.map(toSignal);
-      state.signals = applyConfirmations(base, state.confirmedStrength, (signal) => priorityOf(categoryRules[signal.category] || categoryRules.other, signal.strength));
+      const repriority = (signal) => priorityOf(categoryRules[signal.category] || categoryRules.other, signal.strength);
+      state.signals = applyConfirmations(applyCategoryOverrides(base, state.confirmedCategory, repriority), state.confirmedStrength, repriority);
       state.clusters = buildClusters();
       renderMyResults();
       state.selectedCluster = Math.min(state.selectedCluster, Math.max(0, state.clusters.length - 1));
@@ -639,6 +687,7 @@
     });
 
     document.getElementById("processImport").addEventListener("click", runGptClassification);
+    document.getElementById("exportJsonl").addEventListener("click", downloadJsonl);
     ["strong", "medium", "weak"].forEach((level) => {
       document.getElementById(`confirm-${level}`).addEventListener("click", () => confirmStrength(level));
     });

@@ -29,6 +29,8 @@ const sandbox = {
   setTimeout: () => 0,
   clearTimeout() {},
   URL, Blob: function () {}, FormData: function () {},
+  crypto: require("crypto").webcrypto,
+  TextEncoder,
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
@@ -69,7 +71,7 @@ process.stdin.on("end", () => {
   if (request.eval) {
     // 시험 전용: 브라우저 스크립트 안에서 식을 계산한다. args 는 JSON 으로 받은 값이다.
     const run = vm.runInContext(`(args) => (${request.eval.expr})`, sandbox);
-    process.stdout.write(JSON.stringify(run(request.eval.args || [])));
+    Promise.resolve(run(request.eval.args || [])).then((value) => process.stdout.write(JSON.stringify(value)));
     return;
   }
   if (request.parse) {

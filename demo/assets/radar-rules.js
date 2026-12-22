@@ -303,9 +303,108 @@ function reviewNotes(signals) {
     if (signal.disagreement) {
       lines.push(`- ${signal.segment}: AI=${name(signal.disagreement.ai)}, 규칙=${name(signal.disagreement.rule)} (사람이 분류를 확인)`);
     }
+    if (signal.human_category) {
+      const before = signal.original_category && signal.original_category !== signal.category ? ` (이전: ${name(signal.original_category)})` : "";
+      lines.push(`- ${signal.segment}: 분류 ${name(signal.category)}(사람이 확정)${before}`);
+    }
     if (signal.human_confirmed) {
       lines.push(`- ${signal.segment}: 강도 ${signal.strength}(사람이 확정) / ${signal.evidence_reason}`);
     }
     return lines;
   });
+}
+
+/* 사람이 고친 분류. 저장 형식은 강도 확정과 같고(id 와 값만), 알려진 카테고리만 받는다. */
+function restoreCategoryOverrides(text) {
+  const restored = new Map();
+  try {
+    const data = JSON.parse(text);
+    if (data && typeof data === "object") {
+      Object.entries(data).forEach(([id, category]) => {
+        if (typeof category === "string" && Object.hasOwn(categoryRules, category)) restored.set(id, category);
+      });
+    }
+  } catch (error) {
+    // 저장된 값이 없거나 깨졌으면 빈 목록으로 시작한다
+  }
+  return restored;
+}
+
+/* 사람이 고른 카테고리를 AI와 규칙의 제안 위에 덮어쓴다. 묶음 이름, 판단 유형, 처방 문구, 우선순위가 함께 따라온다.
+ * AI가 고른 카테고리를 그대로 확정한 경우에도 사람이 확인한 것이므로 사람 확인 표시를 지운다. */
+function applyCategoryOverrides(signals, overrides, repriority) {
+  return signals.map((signal) => {
+    const category = overrides.get(signal.id);
+    if (!category || !Object.hasOwn(categoryRules, category)) return signal;
+    const { disagreement, ...rest } = signal;
+    if (category === signal.category) return { ...rest, human_category: true };
+    const rule = categoryRules[category];
+    const next = {
+      ...rest,
+      original_category: signal.original_category || signal.category,
+      category,
+      clusterName: rule.name,
+      decisionType: rule.decisionType,
+      push: rule.push,
+      anxiety: rule.anxiety,
+      decision: rule.decision,
+      reply: rule.reply,
+      hold: rule.hold,
+      human_category: true
+    };
+    return repriority ? { ...next, priority: repriority(next) } : next;
+  });
+}
+
+/* signal-to-growth 가 가져오는 pmf-radar.stg.v1 레코드(브라우저 쪽).
+ * workers/_shared/stg-bridge-export.ts 의 manual_import 경로와 같은 모양이어야 한다
+ * (tests/test_category_and_bridge.py 가 같은 입력으로 두 구현을 대조한다).
+ * customer_ref_hmac 은 내보낼 때마다 새로 만든 임의 키로 계산한다. 키는 저장하지 않으므로 내보내기끼리
+ * 고객을 이어 붙일 수 없고, 문장에서 값을 추측할 수도 없다. */
+async function bridgeSha256Hex(input) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function bridgeHmacHex(secret, input) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(signature)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function toBridgeRecord(row, secret) {
+  const idHex = await bridgeSha256Hex(`${row.source}:${row.message_id}`);
+  const eventId = `CSE-${idHex.slice(0, 32)}`;
+  const messageRefHex = await bridgeSha256Hex(`msg:${row.source}:${row.message_id}`);
+  const customerRefHex = await bridgeHmacHex(secret, `${row.source}:${row.message_id}`);
+  return {
+    export_version: "pmf-radar.stg.v1",
+    source_record_ref: `ref:pmf_radar_inbox_${row.id}`,
+    product_scope: row.product_scope,
+    ...(row.segment ? { segment: row.segment } : {}),
+    event: {
+      event_id: eventId,
+      provider: "manual_import",
+      provider_event_id: row.message_id,
+      channel: "other",
+      direction: "inbound",
+      event_type: "message_received",
+      occurred_at: row.created_at,
+      received_at: row.created_at,
+      conversation_ref: `ref:${idHex.slice(0, 32)}`,
+      message_ref: `ref:${messageRefHex.slice(0, 32)}`,
+      customer_ref_hmac: `hmac:${customerRefHex}`,
+      content_redacted: row.masked_message,
+      attachment_metadata: [],
+      raw_payload_ref: null,
+      privacy: { classification: "restricted", redaction_status: "redacted", pii_types_removed: [] },
+      consent_or_processing_basis_ref: "POL-PMF-RADAR-INBOX",
+      idempotency_key: eventId,
+      auth_verified: false,
+      verification_assurance: "none",
+      provider_status: null,
+      canonical_status: "normalized",
+      source_evidence_ids: []
+    }
+  };
 }
