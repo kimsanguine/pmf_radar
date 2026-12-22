@@ -88,155 +88,18 @@
     </div>
   </header>
 
-  <!-- 15초 요약 · 알아두면 좋은 용어 (라이트 타겟 진입 보강 — habix.ai site-system v1 .hx-* 컴포넌트) -->
-  <section class="hx-entry-section">
-    <div class="sw">
-      <div class="hx-summary">
-        <span class="hx-summary-label">⏱ 15초 요약</span>
-        <p>
-          카카오톡·채널톡으로 매일 들어오는 <strong>고객 문의</strong>를 자동으로 정리해서,
-          <strong>"어떤 불만이 반복되는지"</strong>와 <strong>"무엇을 다음에 만들면 되는지"</strong> 를 한 화면에 보여주는 도구예요.
-          답변 초안 작성부터 제품 개선 백로그까지 한 흐름으로 이어집니다.
-          <strong>AI PM 강의 실습 데모</strong>로도 동작합니다.
-        </p>
-      </div>
 
-      <div class="hx-glossary">
-        <span class="hx-glossary-label">📖 알아두면 좋은 용어</span>
-        <dl>
-          <dt>PMF (Product-Market Fit)</dt>
-          <dd>제품이 시장에 진짜 필요한지 — 즉 "이걸 만들었더니 정말 사람들이 쓰는가" 여부예요. 고객 문의에서 PMF 신호를 잡아낸다는 게 이 도구의 핵심.</dd>
-
-          <dt>PII 마스킹 (Personal Information Masking)</dt>
-          <dd>이메일, 전화번호, 카드번호, 주민번호, 계좌번호처럼 형식이 정해진 개인정보와 "김민지 님"처럼 호칭이 붙은 이름을 <em>분석 전에 자동으로 가려주는 작업</em>이에요. 호칭 없는 이름과 주소는 자동으로 가리지 못하니 붙여 넣기 전에 지워 주세요. 원본 메시지는 안전하게 보관됩니다.</dd>
-
-          <dt>Push / Anxiety / Workaround / Trigger</dt>
-          <dd>hplan 에서 가져온 <strong>4 가지 PMF 신호 분류</strong>. "고객이 무엇에 밀려서 / 무엇을 걱정해서 / 어떻게 임시방편으로 / 어떤 계기에" 우리 제품을 찾는지 자동으로 태깅합니다.</dd>
-
-          <dt>답변 분기 (Route)</dt>
-          <dd>들어온 문의를 <strong>FAQ 자동 응답</strong>으로 보낼지, <strong>사람 검토</strong>로 보낼지 자동으로 나눠줘요. 운영자가 모든 메시지를 다 볼 필요가 없어집니다.</dd>
-
-          <dt>백로그 (Backlog)</dt>
-          <dd>"다음에 만들 것 / 인터뷰할 것 / 일단 보류할 것" 의 목록. radar 가 모은 신호가 hplan 의 개선 후보 / 인터뷰 후보 / 보류 백로그로 이어집니다. 개선 후보는 인터뷰로 확인하기 전까지 확정이 아닙니다.</dd>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <section class="stats" aria-label="summary metrics">
-    <div class="stat"><b id="metricInquiries">01 INPUT</b><span>4채널 문의 수집</span><small>카카오 · 채널톡 · CSV · 수동</small></div>
-    <div class="stat"><b id="metricChannels">02 MASK</b><span>PII 마스킹</span><small>전화 · 이메일 · 카드 · 호칭 이름 자동 가림</small></div>
-    <div class="stat"><b id="metricClusters">03 ROUTE</b><span>답변 분기</span><small id="classificationMode">초안 또는 사람 검토</small></div>
-    <div class="stat"><b id="metricBuild">04 PLAN</b><span>개선 후보 연결</span><small id="modelMetric">Radar → hplan Backlog</small></div>
-  </section>
 
   <main>
-    <section class="sec" id="workflow">
-      <div class="sw">
-        <div class="sec-head">
-          <div>
-            <p class="sec-eye">// hplan workflow</p>
-            <h2 class="sec-ttl">hplan이 문의를 evidence로 번역하고, 화면이 즉시 다시 그려지는 흐름.</h2>
-          </div>
-          <p class="sec-desc">문의가 들어오면 adapter가 한 형태로 정규화하고, 개인정보를 마스킹한 뒤 분석 엔진이 hplan evidence schema로 구조화합니다. 결과는 Radar, 답변 초안, 운영자 검토, hplan Backlog, Export에 같은 상태로 반영됩니다.</p>
-        </div>
-        <article class="workflow-panel" aria-label="hplan evidence workflow">
-          <div class="panel-head">
-            <h3>hplan 문의 분석 흐름</h3>
-            <div class="panel-tools">
-              <span class="tool-pill status-dot" id="apiStatus">확인 중</span>
-              <span class="tool-pill" id="modelName">분석 방식 확인 중</span>
-            </div>
-          </div>
-          <div class="workflow-rail" id="workflowRail">
-            <div class="workflow-step-card active" data-stage="0"><b>01 input</b><strong>문의 모으기</strong><span>카카오, 채널톡, CSV/JSON, 수동 붙여넣기를 한곳에 모읍니다.</span></div>
-            <div class="workflow-step-card" data-stage="1"><b>02 normalize</b><strong>같은 형식으로 정리</strong><span>출처, 고객군, 문의 내용, 중복 기준을 맞춥니다.</span></div>
-            <div class="workflow-step-card" data-stage="2"><b>03 mask</b><strong>개인정보 가리기</strong><span>이메일, 전화번호, 주문번호를 분석 전에 마스킹합니다.</span></div>
-            <div class="workflow-step-card" data-stage="3"><b>04 classify</b><strong>hplan 신호 분류</strong><span>Push, Anxiety, Workaround, Trigger와 다음 판단을 구조화합니다.</span></div>
-            <div class="workflow-step-card" data-stage="4"><b>05 reply / HITL</b><strong>답변 경로 분기</strong><span>FAQ는 답변 초안으로, 개인정보·환불은 사람 검토로 보냅니다.</span></div>
-            <div class="workflow-step-card" data-stage="5"><b>06 backlog</b><strong>개선 후보 적재</strong><span>반복 불편을 Radar와 hplan Backlog에 쌓아 다음 개선으로 연결합니다.</span></div>
-          </div>
-          <div class="workflow-console">
-            <div class="log-panel">
-              <span class="mini-label">실행 기록</span>
-              <div class="log-stream" id="runLog" aria-live="polite"></div>
-            </div>
-            <div class="model-panel">
-              <span class="mini-label">현재 분석</span>
-              <div class="model-row"><b>방식</b><span id="engineState">로컬 기준 분석</span></div>
-              <div class="model-row"><b>문의</b><span id="runRecords">0</span></div>
-              <div class="model-row"><b>시간</b><span id="runLatency">-</span></div>
-              <div class="model-row"><b>판단</b><span id="runGate">evidence</span></div>
-            </div>
-          </div>
-        </article>
-
-        <div class="loop-board" aria-label="hplan 문의 처리 루프">
-          <section class="loop-column">
-            <div class="loop-head">01 문의 입력</div>
-            <div class="message-stack">
-              <article class="message-card"><b>Kakao</b><span>설치 없이 먼저 체험 가능한가요?</span></article>
-              <article class="message-card"><b>Channel Talk</b><span>개인정보 익명화 기준이 필요합니다.</span></article>
-              <article class="message-card"><b>Open Chat</b><span>좋은 결과와 나쁜 결과 기준이 궁금해요.</span></article>
-              <article class="message-card"><b>CSV / JSON</b><span>반복 문의를 우선순위로 보고 싶어요.</span></article>
-            </div>
-          </section>
-          <section class="loop-column dark">
-            <div class="loop-head">02 hplan 신호 분석</div>
-            <div class="classification-flow" aria-hidden="true">
-              <div class="analysis-track">
-                <div class="analysis-node"><b>01 문의 원문</b><small>카카오·채널톡 문장</small></div>
-                <i class="analysis-arrow"></i>
-                <div class="analysis-node"><b>02 PII 마스킹</b><small>전화·이메일·주문번호 제거</small></div>
-                <i class="analysis-arrow"></i>
-                <div class="analysis-node core"><b>03 hplan evidence</b><small>intent + PMF signal 구조화</small></div>
-              </div>
-              <div class="evidence-lanes">
-                <div class="lane-card" style="--lane: var(--accent-2)"><b>Intent</b><small>구매 전환 / 실습 목적</small></div>
-                <div class="lane-card" style="--lane: var(--yellow)"><b>Anxiety</b><small>보안·환불·품질 불안</small></div>
-                <div class="lane-card" style="--lane: var(--green)"><b>Workaround</b><small>운영자가 반복 보완 중</small></div>
-                <div class="lane-card" style="--lane: var(--red)"><b>Trigger</b><small>답변 초안·HITL·Backlog</small></div>
-                <div class="route-hint"><b>→ 05 답변/HITL · 06 Backlog</b></div>
-              </div>
-            </div>
-          </section>
-          <section class="loop-column">
-            <div class="loop-head">03 처리 경로</div>
-            <div class="route-stack">
-              <article class="route-card"><b>FAQ 답변 초안</b><span>가벼운 반복 문의는 운영자가 확인할 답변 후보로 만듭니다.</span></article>
-              <article class="route-card"><b>운영자 검토 대기</b><span>환불, 개인정보, 법무 이슈는 사람 검토로 분기합니다.</span></article>
-              <article class="route-card"><b>PMF Radar</b><span>반복성, 위험도, 증거 강도를 좌표로 정리합니다.</span></article>
-              <article class="route-card"><b>제품 개선 백로그</b><span>개선 후보, 인터뷰 후보, 보류로 나눠 다음 할 일을 만듭니다.</span></article>
-            </div>
-          </section>
-          <div class="loop-return">
-            <b>06 backlog → 01 input</b>
-            <span>Backlog에서 강의자료, FAQ, 데모, 개인정보 정책이 개선되고, 다음 문의가 다시 hplan evidence로 쌓입니다.</span>
-            <i>↺</i>
-          </div>
-        </div>
-
-        <div class="integration-note" aria-label="live channel integration status">
-          <div>
-            <h3>Channel Talk live 연동</h3>
-            <p>현재 로컬 receiver stub은 <code>POST /api/webhooks/channel-talk</code>까지 준비되어 있습니다. 실제 연동에는 Channel Talk 관리자 화면의 Webhook 설정, 공개 HTTPS URL, token 검증값이 필요합니다.</p>
-          </div>
-          <div>
-            <h3>Kakao 상담톡 live 연동</h3>
-            <p>현재 Kakao fixture와 <code>POST /api/webhooks/kakao</code> receiver stub이 있습니다. 실제 상담톡 메시지 수신은 비즈메시지/상담톡 파트너 접근권한과 공식 payload 확인 후 연결합니다.</p>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <section class="sec" id="lab">
       <div class="sw">
         <div class="sec-head">
           <div>
-            <p class="sec-eye">// classroom demo</p>
-            <h2 class="sec-ttl">한국 상담 채널에서 바로 이해되는 PMF Radar.</h2>
+            <p class="sec-eye">// 1 · 해보기</p>
+            <h2 class="sec-ttl">내 문의를 붙여 넣으면, 어떤 불만이 반복되는지 보여 드려요.</h2>
           </div>
-          <p class="sec-desc">카카오톡/채널톡에서 자주 보는 문의 흐름을 유지하되, 결과 화면은 테이블이 아니라 반복성·위험도·증거 강도를 한 번에 보는 지도 형태로 보여줍니다.</p>
+          <p class="sec-desc">한 줄에 문의 하나씩 붙여 넣고 "분석하기"를 누르세요. 결과는 "내 입력 결과"에 따로 나오고, 이름과 연락처, 카드번호는 가린 뒤 분석합니다. 호칭 없는 이름과 주소는 직접 지워 주세요.</p>
         </div>
 
         <div class="lab">
@@ -464,7 +327,154 @@
       </div>
     </section>
 
-    <!-- USE CASES — 카카오톡 메시지 ↔ radar 자동 반응 (hplan 스타일) -->
+    <details class="oc-collapsible" id="learn">
+      <summary class="oc-summary" aria-label="알아보기 펼치기">
+        <span class="oc-summary-icon" aria-hidden="true">＋</span>
+        <span class="oc-summary-text">
+          <b>2 · 알아보기</b>
+          <span class="oc-summary-hint">용어, 작동 흐름, 사용 예시, 4가지 신호, 쓰지 않아도 되는 경우</span>
+        </span>
+      </summary>
+  <!-- 15초 요약 · 알아두면 좋은 용어 (라이트 타겟 진입 보강 — habix.ai site-system v1 .hx-* 컴포넌트) -->
+  <section class="hx-entry-section">
+    <div class="sw">
+      <div class="hx-summary">
+        <span class="hx-summary-label">⏱ 15초 요약</span>
+        <p>
+          카카오톡·채널톡으로 매일 들어오는 <strong>고객 문의</strong>를 자동으로 정리해서,
+          <strong>"어떤 불만이 반복되는지"</strong>와 <strong>"무엇을 다음에 만들면 되는지"</strong> 를 한 화면에 보여주는 도구예요.
+          답변 초안 작성부터 제품 개선 백로그까지 한 흐름으로 이어집니다.
+          <strong>AI PM 강의 실습 데모</strong>로도 동작합니다.
+        </p>
+      </div>
+
+      <div class="hx-glossary">
+        <span class="hx-glossary-label">📖 알아두면 좋은 용어</span>
+        <dl>
+          <dt>PMF (Product-Market Fit)</dt>
+          <dd>제품이 시장에 진짜 필요한지 — 즉 "이걸 만들었더니 정말 사람들이 쓰는가" 여부예요. 고객 문의에서 PMF 신호를 잡아낸다는 게 이 도구의 핵심.</dd>
+
+          <dt>PII 마스킹 (Personal Information Masking)</dt>
+          <dd>이메일, 전화번호, 카드번호, 주민번호, 계좌번호처럼 형식이 정해진 개인정보와 "김민지 님"처럼 호칭이 붙은 이름을 <em>분석 전에 자동으로 가려주는 작업</em>이에요. 호칭 없는 이름과 주소는 자동으로 가리지 못하니 붙여 넣기 전에 지워 주세요. 원본 메시지는 안전하게 보관됩니다.</dd>
+
+          <dt>Push / Anxiety / Workaround / Trigger</dt>
+          <dd>hplan 에서 가져온 <strong>4 가지 PMF 신호 분류</strong>. "고객이 무엇에 밀려서 / 무엇을 걱정해서 / 어떻게 임시방편으로 / 어떤 계기에" 우리 제품을 찾는지 자동으로 태깅합니다.</dd>
+
+          <dt>답변 분기 (Route)</dt>
+          <dd>들어온 문의를 <strong>FAQ 자동 응답</strong>으로 보낼지, <strong>사람 검토</strong>로 보낼지 자동으로 나눠줘요. 운영자가 모든 메시지를 다 볼 필요가 없어집니다.</dd>
+
+          <dt>백로그 (Backlog)</dt>
+          <dd>"다음에 만들 것 / 인터뷰할 것 / 일단 보류할 것" 의 목록. radar 가 모은 신호가 hplan 의 개선 후보 / 인터뷰 후보 / 보류 백로그로 이어집니다. 개선 후보는 인터뷰로 확인하기 전까지 확정이 아닙니다.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="summary metrics">
+    <div class="stat"><b id="metricInquiries">01 INPUT</b><span>4채널 문의 수집</span><small>카카오 · 채널톡 · CSV · 수동</small></div>
+    <div class="stat"><b id="metricChannels">02 MASK</b><span>PII 마스킹</span><small>전화 · 이메일 · 카드 · 호칭 이름 자동 가림</small></div>
+    <div class="stat"><b id="metricClusters">03 ROUTE</b><span>답변 분기</span><small id="classificationMode">초안 또는 사람 검토</small></div>
+    <div class="stat"><b id="metricBuild">04 PLAN</b><span>개선 후보 연결</span><small id="modelMetric">Radar → hplan Backlog</small></div>
+  </section>
+
+    <section class="sec" id="workflow">
+      <div class="sw">
+        <div class="sec-head">
+          <div>
+            <p class="sec-eye">// hplan workflow</p>
+            <h2 class="sec-ttl">hplan이 문의를 evidence로 번역하고, 화면이 즉시 다시 그려지는 흐름.</h2>
+          </div>
+          <p class="sec-desc">문의가 들어오면 adapter가 한 형태로 정규화하고, 개인정보를 마스킹한 뒤 분석 엔진이 hplan evidence schema로 구조화합니다. 결과는 Radar, 답변 초안, 운영자 검토, hplan Backlog, Export에 같은 상태로 반영됩니다.</p>
+        </div>
+        <article class="workflow-panel" aria-label="hplan evidence workflow">
+          <div class="panel-head">
+            <h3>hplan 문의 분석 흐름</h3>
+            <div class="panel-tools">
+              <span class="tool-pill status-dot" id="apiStatus">확인 중</span>
+              <span class="tool-pill" id="modelName">분석 방식 확인 중</span>
+            </div>
+          </div>
+          <div class="workflow-rail" id="workflowRail">
+            <div class="workflow-step-card active" data-stage="0"><b>01 input</b><strong>문의 모으기</strong><span>카카오, 채널톡, CSV/JSON, 수동 붙여넣기를 한곳에 모읍니다.</span></div>
+            <div class="workflow-step-card" data-stage="1"><b>02 normalize</b><strong>같은 형식으로 정리</strong><span>출처, 고객군, 문의 내용, 중복 기준을 맞춥니다.</span></div>
+            <div class="workflow-step-card" data-stage="2"><b>03 mask</b><strong>개인정보 가리기</strong><span>이메일, 전화번호, 주문번호를 분석 전에 마스킹합니다.</span></div>
+            <div class="workflow-step-card" data-stage="3"><b>04 classify</b><strong>hplan 신호 분류</strong><span>Push, Anxiety, Workaround, Trigger와 다음 판단을 구조화합니다.</span></div>
+            <div class="workflow-step-card" data-stage="4"><b>05 reply / HITL</b><strong>답변 경로 분기</strong><span>FAQ는 답변 초안으로, 개인정보·환불은 사람 검토로 보냅니다.</span></div>
+            <div class="workflow-step-card" data-stage="5"><b>06 backlog</b><strong>개선 후보 적재</strong><span>반복 불편을 Radar와 hplan Backlog에 쌓아 다음 개선으로 연결합니다.</span></div>
+          </div>
+          <div class="workflow-console">
+            <div class="log-panel">
+              <span class="mini-label">실행 기록</span>
+              <div class="log-stream" id="runLog" aria-live="polite"></div>
+            </div>
+            <div class="model-panel">
+              <span class="mini-label">현재 분석</span>
+              <div class="model-row"><b>방식</b><span id="engineState">로컬 기준 분석</span></div>
+              <div class="model-row"><b>문의</b><span id="runRecords">0</span></div>
+              <div class="model-row"><b>시간</b><span id="runLatency">-</span></div>
+              <div class="model-row"><b>판단</b><span id="runGate">evidence</span></div>
+            </div>
+          </div>
+        </article>
+
+        <div class="loop-board" aria-label="hplan 문의 처리 루프">
+          <section class="loop-column">
+            <div class="loop-head">01 문의 입력</div>
+            <div class="message-stack">
+              <article class="message-card"><b>Kakao</b><span>설치 없이 먼저 체험 가능한가요?</span></article>
+              <article class="message-card"><b>Channel Talk</b><span>개인정보 익명화 기준이 필요합니다.</span></article>
+              <article class="message-card"><b>Open Chat</b><span>좋은 결과와 나쁜 결과 기준이 궁금해요.</span></article>
+              <article class="message-card"><b>CSV / JSON</b><span>반복 문의를 우선순위로 보고 싶어요.</span></article>
+            </div>
+          </section>
+          <section class="loop-column dark">
+            <div class="loop-head">02 hplan 신호 분석</div>
+            <div class="classification-flow" aria-hidden="true">
+              <div class="analysis-track">
+                <div class="analysis-node"><b>01 문의 원문</b><small>카카오·채널톡 문장</small></div>
+                <i class="analysis-arrow"></i>
+                <div class="analysis-node"><b>02 PII 마스킹</b><small>전화·이메일·주문번호 제거</small></div>
+                <i class="analysis-arrow"></i>
+                <div class="analysis-node core"><b>03 hplan evidence</b><small>intent + PMF signal 구조화</small></div>
+              </div>
+              <div class="evidence-lanes">
+                <div class="lane-card" style="--lane: var(--accent-2)"><b>Intent</b><small>구매 전환 / 실습 목적</small></div>
+                <div class="lane-card" style="--lane: var(--yellow)"><b>Anxiety</b><small>보안·환불·품질 불안</small></div>
+                <div class="lane-card" style="--lane: var(--green)"><b>Workaround</b><small>운영자가 반복 보완 중</small></div>
+                <div class="lane-card" style="--lane: var(--red)"><b>Trigger</b><small>답변 초안·HITL·Backlog</small></div>
+                <div class="route-hint"><b>→ 05 답변/HITL · 06 Backlog</b></div>
+              </div>
+            </div>
+          </section>
+          <section class="loop-column">
+            <div class="loop-head">03 처리 경로</div>
+            <div class="route-stack">
+              <article class="route-card"><b>FAQ 답변 초안</b><span>가벼운 반복 문의는 운영자가 확인할 답변 후보로 만듭니다.</span></article>
+              <article class="route-card"><b>운영자 검토 대기</b><span>환불, 개인정보, 법무 이슈는 사람 검토로 분기합니다.</span></article>
+              <article class="route-card"><b>PMF Radar</b><span>반복성, 위험도, 증거 강도를 좌표로 정리합니다.</span></article>
+              <article class="route-card"><b>제품 개선 백로그</b><span>개선 후보, 인터뷰 후보, 보류로 나눠 다음 할 일을 만듭니다.</span></article>
+            </div>
+          </section>
+          <div class="loop-return">
+            <b>06 backlog → 01 input</b>
+            <span>Backlog에서 강의자료, FAQ, 데모, 개인정보 정책이 개선되고, 다음 문의가 다시 hplan evidence로 쌓입니다.</span>
+            <i>↺</i>
+          </div>
+        </div>
+
+        <div class="integration-note" aria-label="live channel integration status">
+          <div>
+            <h3>Channel Talk live 연동</h3>
+            <p>현재 로컬 receiver stub은 <code>POST /api/webhooks/channel-talk</code>까지 준비되어 있습니다. 실제 연동에는 Channel Talk 관리자 화면의 Webhook 설정, 공개 HTTPS URL, token 검증값이 필요합니다.</p>
+          </div>
+          <div>
+            <h3>Kakao 상담톡 live 연동</h3>
+            <p>현재 Kakao fixture와 <code>POST /api/webhooks/kakao</code> receiver stub이 있습니다. 실제 상담톡 메시지 수신은 비즈메시지/상담톡 파트너 접근권한과 공식 payload 확인 후 연결합니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="sec radar-usecases" id="use-cases" aria-label="카카오톡 메시지 자동 처리 시나리오">
       <div class="sw">
         <div class="sec-head">
@@ -512,7 +522,6 @@
       </div>
     </section>
 
-    <!-- 4 신호 카드 — Push / Anxiety / Workaround / Trigger (hplan MISSING_SKILLS grid 스타일) -->
     <section class="sec radar-signals alt" id="signals" aria-label="PMF 4 신호 분류 카드">
       <div class="sw">
         <div class="sec-head">
@@ -556,9 +565,6 @@
       </div>
     </section>
 
-    <!-- radar-usecases / radar-signals 스타일은 radar.css 로 이동 (Round 6B surgical) -->
-
-    <!-- CAVEAT — radar 를 안 써도 되는 때 (라이트 타겟 신뢰감 ↑) -->
     <section class="hx-entry-section">
       <div class="sw">
         <div class="hx-caveat">
@@ -573,7 +579,43 @@
         </div>
       </div>
     </section>
-  </main>
+
+    </details>
+
+    <section class="sec alt" id="continue" aria-label="이어서 쓰기">
+      <div class="sw">
+        <div class="sec-head">
+          <div>
+            <p class="sec-eye">// 3 · 이어서 쓰기</p>
+            <h2 class="sec-ttl">결과를 hplan과 signal-to-growth로 이어 가세요.</h2>
+          </div>
+          <p class="sec-desc">radar는 문의를 모아 보여 주는 데까지입니다. 인터뷰 근거를 만들고 개선 결정을 내리는 일은 아래 두 플러그인으로 이어서 하세요.</p>
+        </div>
+        <div class="backlog-grid" aria-label="플러그인 연결">
+          <article class="panel">
+            <div class="panel-head"><h3>① 결과를 파일로 내려받기</h3></div>
+            <p class="adapter-note">"내 입력 결과" 아래 export 영역의 <b>JSONL 내려받기</b> 버튼을 누르면 signal-to-growth가 읽는 파일이 만들어집니다. 가려진 문장만 들어가고, 분류와 강도는 들어가지 않습니다.</p>
+            <p class="adapter-note"><code>signal-to-growth import-pmf-radar --input pmf-radar-export-날짜.jsonl</code><br />기본은 쓰기 없이 검증만 하고, 파일로 저장하려면 <code>--write</code>를 붙입니다.</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>② signal-to-growth 설치</h3><a href="https://github.com/kimsanguine/signal-to-growth" target="_blank" rel="noopener">GitHub</a></div>
+            <p class="adapter-note">Claude Code 안에서 실행합니다.<br /><code>/plugin marketplace add kimsanguine/signal-to-growth</code><br /><code>/plugin install signal-to-growth@signal-to-growth</code></p>
+            <p class="adapter-note">위 <code>import-pmf-radar</code> 명령줄은 저장소를 받아 <code>python -m pip install -e .</code> 로 설치한 뒤 쓸 수 있습니다.</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>③ hplan 설치</h3><a href="https://github.com/kimsanguine/hplan" target="_blank" rel="noopener">GitHub</a></div>
+            <p class="adapter-note">한 줄 설치: <code>bash &lt;(curl -fsSL https://habix.ai/hplan/install.sh)</code></p>
+            <p class="adapter-note">Claude Code 안에서 한 개만 설치: <code>/plugin marketplace add kimsanguine/hplan</code> 다음 <code>/plugin install hplan@hplan</code></p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>더 보기</h3></div>
+            <p class="adapter-note"><a href="/intro">제품 소개서</a>, <a href="/cases">3 use case 영상</a>, <a href="https://habix.ai/products/hplan">hplan 소개</a></p>
+            <p class="adapter-note">AI 분석(<code>/api/classify</code>)은 이 데모 사이트에서는 꺼져 있고, 저장소를 받아 <code>server.py</code>를 직접 실행하면 켜집니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    </main>
 
   <footer class="hx-site-footer" role="contentinfo">
  <div class="hx-site-footer__inner">
