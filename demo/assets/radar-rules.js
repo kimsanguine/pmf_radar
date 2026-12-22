@@ -246,3 +246,19 @@ function fillMissingSignals(records, apiSignals, toLocal) {
     .map((record, index) => ({ ...toLocal(record, index), source: "local" }));
   return { signals: [...apiSignals, ...filled], filledIds: filled.map((signal) => signal.id) };
 }
+
+/* 사람이 확정한 강도를 규칙 제안 위에 덮어쓴다. 규칙이 뭐라고 제안했는지는 근거 문구에 남긴다.
+ * repriority(signal)는 바뀐 강도로 우선순위를 다시 계산하는 함수다. */
+function applyConfirmations(signals, confirmed, repriority) {
+  return signals.map((signal) => {
+    const level = confirmed.get(signal.id);
+    if (!["strong", "medium", "weak"].includes(level)) return signal;
+    const next = {
+      ...signal,
+      strength: level,
+      human_confirmed: true,
+      evidence_reason: `사람이 ${level}로 확정(규칙 제안: ${signal.strength})`
+    };
+    return repriority ? { ...next, priority: repriority(next) } : next;
+  });
+}

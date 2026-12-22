@@ -46,7 +46,8 @@
           <span class="hero-tag">hplan Gate</span>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#workflow">hplan 흐름 보기 →</a>
+          <a class="btn btn-primary" href="#my-input">내 문의로 해보기 →</a>
+          <a class="btn btn-outline" href="#workflow">hplan 흐름 보기 →</a>
           <a class="btn btn-outline" href="/intro">제품 소개서 →</a>
           <a class="btn btn-outline" href="/cases">3 use case 영상 →</a>
         </div>
@@ -116,7 +117,7 @@
           <dd>들어온 문의를 <strong>FAQ 자동 응답</strong>으로 보낼지, <strong>사람 검토</strong>로 보낼지 자동으로 나눠줘요. 운영자가 모든 메시지를 다 볼 필요가 없어집니다.</dd>
 
           <dt>백로그 (Backlog)</dt>
-          <dd>"다음에 만들 것 / 인터뷰할 것 / 일단 보류할 것" 의 목록. radar 가 모은 신호가 그대로 hplan 의 Build / Interview / Hold 백로그로 연결됩니다.</dd>
+          <dd>"다음에 만들 것 / 인터뷰할 것 / 일단 보류할 것" 의 목록. radar 가 모은 신호가 hplan 의 개선 후보 / 인터뷰 후보 / 보류 백로그로 이어집니다. 개선 후보는 인터뷰로 확인하기 전까지 확정이 아닙니다.</dd>
         </dl>
       </div>
     </div>
@@ -143,8 +144,8 @@
           <div class="panel-head">
             <h3>hplan 문의 분석 흐름</h3>
             <div class="panel-tools">
-              <span class="tool-pill status-dot" id="apiStatus">checking</span>
-              <span class="tool-pill" id="modelName">분석 엔진 대기</span>
+              <span class="tool-pill status-dot" id="apiStatus">확인 중</span>
+              <span class="tool-pill" id="modelName">분석 방식 확인 중</span>
             </div>
           </div>
           <div class="workflow-rail" id="workflowRail">
@@ -205,7 +206,7 @@
               <article class="route-card"><b>FAQ 답변 초안</b><span>가벼운 반복 문의는 운영자가 확인할 답변 후보로 만듭니다.</span></article>
               <article class="route-card"><b>운영자 검토 대기</b><span>환불, 개인정보, 법무 이슈는 사람 검토로 분기합니다.</span></article>
               <article class="route-card"><b>PMF Radar</b><span>반복성, 위험도, 증거 강도를 좌표로 정리합니다.</span></article>
-              <article class="route-card"><b>제품 개선 백로그</b><span>Build / Interview / Hold로 다음 개선 후보를 만듭니다.</span></article>
+              <article class="route-card"><b>제품 개선 백로그</b><span>개선 후보, 인터뷰 후보, 보류로 나눠 다음 할 일을 만듭니다.</span></article>
             </div>
           </section>
           <div class="loop-return">
@@ -256,18 +257,18 @@
               <button class="chip" data-filter="channel_talk">CHANNEL</button>
               <button class="chip" data-filter="manual">MANUAL</button>
             </div>
-            <div class="import-box">
-              <label for="manualImport">Kakao-style manual import</label>
+            <div class="import-box" id="my-input">
+              <label for="manualImport">내 문의 붙여 넣기 (한 줄에 문의 하나)</label>
               <textarea id="manualImport">[카카오채널] 예비 수강생: 설치 없이 먼저 체험할 수 있는 샘플 화면이 있나요?
 [오픈채팅] 수강생: 질문을 올렸는데 같은 답변만 받아서 제 상황이 반영되는지 모르겠어요.
 [채널톡] B2B 리드: 팀 교육 전에 개인정보 익명화와 법무 검토 기준을 먼저 보고 싶습니다.</textarea>
               <input class="file-input" id="fileImport" type="file" accept=".csv,.json,application/json,text/csv" />
               <div class="import-actions">
-                <button class="mini-btn" id="processImport">hplan으로 갱신</button>
+                <button class="mini-btn" id="processImport">분석하기</button>
                 <button class="mini-btn secondary" id="loadFixture">fixture 불러오기</button>
               </div>
               <div class="import-actions">
-                <button class="mini-btn secondary" id="localRefresh">로컬 규칙만 실행</button>
+                <button class="mini-btn secondary" id="localRefresh">브라우저 규칙으로만 분석</button>
                 <button class="mini-btn secondary" id="loadSampleCsv">CSV sample</button>
               </div>
               <div class="import-actions">
@@ -279,6 +280,13 @@
           </aside>
 
           <section class="workspace">
+            <article class="panel" id="myResults" hidden aria-live="polite">
+              <div class="panel-head">
+                <h3>내 입력 결과</h3>
+                <span id="myResultsCount">0건</span>
+              </div>
+              <div class="review-list" id="myResultsList"></div>
+            </article>
             <article class="panel">
               <div class="panel-head">
                 <h3>Evidence Map</h3>
@@ -301,10 +309,10 @@
                   <text x="22" y="350" fill="#7a7068" font-size="12" font-weight="700">낮은 위험</text>
                 </svg>
                 <div class="legend">
-                  <span><i style="--c:var(--red)"></i>Build now</span>
-                  <span><i style="--c:var(--yellow)"></i>Interview</span>
-                  <span><i style="--c:var(--green)"></i>Guardrail</span>
-                  <span><i style="--c:#9a9288"></i>Hold</span>
+                  <span><i style="--c:var(--red)"></i>개선 후보(인터뷰 확인 전)</span>
+                  <span><i style="--c:var(--yellow)"></i>인터뷰 후보</span>
+                  <span><i style="--c:var(--green)"></i>사람 확인</span>
+                  <span><i style="--c:#9a9288"></i>보류</span>
                 </div>
               </div>
             </article>
@@ -324,6 +332,12 @@
               <div class="review-actions">
                 <button class="mini-btn" id="approveReply">답변 승인</button>
                 <button class="mini-btn secondary" id="escalateReply">사람 검토</button>
+              </div>
+              <div class="review-actions" aria-label="강도 확정">
+                <span class="mini-label">강도는 규칙이 제안한 값입니다. 사람이 확정:</span>
+                <button class="mini-btn secondary" id="confirm-strong">strong</button>
+                <button class="mini-btn secondary" id="confirm-medium">medium</button>
+                <button class="mini-btn secondary" id="confirm-weak">weak</button>
               </div>
             </aside>
           </section>
@@ -479,7 +493,7 @@
             <div class="radar-usecase-user">"엑셀로 한꺼번에 올릴 수 있나요? 지금은 100 번 복붙 중이에요."</div>
             <div class="radar-usecase-radar">
               <span class="radar-usecase-tag tag-signal">Workaround 신호 감지</span>
-              "복붙으로 우회 중" 발화 = <strong>Workaround 신호</strong>. radar 가 Evidence Map 우상단(반복성·위험도 모두 높음)에 점을 찍고 <strong>Build now</strong> 후보로 표시.
+              "복붙으로 우회 중" 발화 = <strong>Workaround 신호</strong>. radar 가 Evidence Map 우상단(반복성·위험도 모두 높음)에 점을 찍고 <strong>개선 후보</strong>(인터뷰로 확인하기 전)로 표시.
             </div>
           </article>
           <article class="radar-usecase-row">
@@ -524,7 +538,7 @@
           <article class="radar-signal-card signal-workaround">
             <div class="radar-signal-num">SIGNAL 3</div>
             <div class="radar-signal-title">Workaround — 임시방편으로 버팀</div>
-            <div class="radar-signal-sub">기능이 부족해서 다른 도구·수동 작업으로 우회 중인 상태. <strong>Build now 1 순위</strong> 신호.</div>
+            <div class="radar-signal-sub">기능이 부족해서 다른 도구·수동 작업으로 우회 중인 상태. <strong>개선 후보 1 순위</strong> 신호(인터뷰로 확인하기 전).</div>
             <div class="radar-signal-quote">"리포트는 따로 노션에 옮겨서 만들고 있어요."</div>
           </article>
           <article class="radar-signal-card signal-trigger">
@@ -607,7 +621,7 @@
  </div>
 </footer>
 
-  <script src="assets/radar-rules.js?v=20261222-fill" defer></script>
-  <script src="assets/radar.js?v=20261222-fill" defer></script>
+  <script src="assets/radar-rules.js?v=20261222-screen" defer></script>
+  <script src="assets/radar.js?v=20261222-screen" defer></script>
 </body>
 </html>

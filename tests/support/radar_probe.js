@@ -66,6 +66,22 @@ process.stdin.on("end", () => {
     process.stdout.write(JSON.stringify(vm.runInContext("Object.keys(categoryRules)", sandbox)));
     return;
   }
+  if (request.parse) {
+    const run = vm.runInContext(
+      `(kind, text) => (kind === "manual" ? parseManualImport(text) : kind === "csv" ? parseCsvText(text) : parseJsonRecords(text))`,
+      sandbox,
+    );
+    process.stdout.write(JSON.stringify(run(request.parse.kind, request.parse.text)));
+    return;
+  }
+  if (request.confirm) {
+    const run = vm.runInContext(
+      `(signals, pairs) => applyConfirmations(signals, new Map(pairs), (signal) => 3)`,
+      sandbox,
+    );
+    process.stdout.write(JSON.stringify(run(request.confirm.signals, request.confirm.pairs)));
+    return;
+  }
   if (request.fill_missing) {
     const { records, api_ids: apiIds } = request.fill_missing;
     const run = vm.runInContext(

@@ -34,7 +34,10 @@
       apiReady: false,
       apiModel: "-",
       selectedCluster: 0,
-      reviewStatus: new Map()
+      reviewStatus: new Map(),
+      confirmedStrength: new Map(),
+      myIds: new Set(),
+      currentSignalId: null
     };
 
     const svg = document.getElementById("evidenceMap");
@@ -119,24 +122,40 @@
       };
     }
 
+    /* 같은 줄은 같은 id 를 받는다(누를 때마다 새 id 가 생기면 같은 문의가 쌓인다). */
+    function lineId(line) {
+      let hash = 5381;
+      for (const ch of line) hash = ((hash << 5) + hash + ch.codePointAt(0)) >>> 0;
+      return `manual-${hash.toString(36)}`;
+    }
+
+    /* 화면과 서버로 가기 전에 이름, 연락처, 카드번호가 든 segment 와 message 를 함께 가린다. */
+    function maskRecord(record) {
+      return { ...record, segment: ocClientMaskPii(record.segment || ""), message: ocClientMaskPii(record.message || "") };
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+    }
+
     function parseManualImport(text) {
       const lines = text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-      return lines.map((line, index) => {
+      return lines.map((line) => {
         const match = line.match(/^\[([^\]]+)\]\s*([^:：]+)[:：]\s*(.+)$/);
         if (match) {
-          return {
-            id: `manual-${Date.now()}-${index}`,
+          return maskRecord({
+            id: lineId(line),
             channel: match[1],
             segment: match[2].trim(),
             message: match[3].trim()
-          };
+          });
         }
-        return {
-          id: `manual-${Date.now()}-${index}`,
+        return maskRecord({
+          id: lineId(line),
           channel: "manual_csv",
           segment: "manual import",
           message: line.replace(/^"|"$/g, "")
-        };
+        });
       });
     }
 
@@ -147,20 +166,20 @@
       return lines.slice(1).map((line, index) => {
         const values = line.match(/("([^"]|"")*"|[^,]+)/g) || [];
         const row = Object.fromEntries(headers.map((header, i) => [header, (values[i] || "").replace(/^"|"$/g, "").replace(/""/g, '"').trim()]));
-        return {
+        return maskRecord({
           id: row.id || row.message_id || `csv-${Date.now()}-${index}`,
           channel: row.channel || row.source || "manual_csv",
           segment: row.segment || row.customer_segment || "csv import",
           label_hint: Object.hasOwn(categoryRules, row.label_hint) ? row.label_hint : undefined,
           message: row.message || row.text || ""
-        };
+        });
       }).filter((row) => row.message);
     }
 
     function parseJsonRecords(text) {
       const data = JSON.parse(text);
       const items = Array.isArray(data) ? data : data.sample_inquiries || data.records || data.messages || data.normalized_messages || [];
-      return items.map((item, index) => ({
+      return items.map((item, index) => maskRecord({
         id: item.id || item.message_id || `json-${Date.now()}-${index}`,
         channel: item.channel || item.source || "manual_import",
         segment: item.segment || item.customer_segment || "json import",
@@ -256,9 +275,12 @@
       state.selectedCluster = Math.max(0, Math.min(index, state.clusters.length - 1));
       const cluster = state.clusters[state.selectedCluster];
       if (!cluster) return;
-      const signal = cluster.signals.find((item) => item.strength === "strong") || cluster.signals[0];
+      const signal = cluster.signals.find((item) => item.id === state.currentSignalId)
+        || cluster.signals.find((item) => item.strength === "strong") || cluster.signals[0];
+      state.currentSignalId = signal.id;
       quoteText.textContent = `"${signal.raw}"`;
-      quoteMeta.textContent = `${signal.strength}(규칙 제안, 사람이 확정) · ${signal.channel} · ${cluster.signals.length}건 · ${signal.evidence_reason}`;
+      const who = signal.human_confirmed ? "사람이 확정" : "규칙 제안, 아직 확정 전";
+      quoteMeta.textContent = `${signal.strength}(${who}) · ${signal.channel} · ${cluster.signals.length}건 · ${signal.evidence_reason}`;
       pushText.textContent = signal.push;
       anxietyText.textContent = signal.anxiety;
       decisionText.textContent = signal.decision;
@@ -305,8 +327,8 @@
         const draft = signal.replyEdited || signal.reply;
         return `
           <article class="review-item" data-review-id="${signal.id}">
-            <b>${signal.segment}</b>
-            <p>${draft}</p>
+            <b>${escapeHtml(signal.segment)}</b>
+            <p>${escapeHtml(draft)}</p>
             <textarea class="review-edit" data-draft-id="${signal.id}">${draft}</textarea>
             <div class="review-actions inline">
               <button class="mini-btn secondary" data-save-draft="${signal.id}">저장</button>
@@ -386,9 +408,44 @@
       document.getElementById("markdownExport").value = lines.join("\n");
     }
 
+    /* 방금 붙여 넣은 문의만 따로 보여 준다. 기존 샘플 결과에 묻혀 내 입력이 반영됐는지 알 수 없던 문제. */
+    function renderMyResults() {
+      const card = document.getElementById("myResults");
+      const list = document.getElementById("myResultsList");
+      const mine = state.signals.filter((signal) => state.myIds.has(signal.id));
+      card.hidden = mine.length === 0;
+      document.getElementById("myResultsCount").textContent = `${mine.length}건`;
+      list.innerHTML = mine.map((signal) => {
+        const rule = categoryRules[signal.category] || categoryRules.other;
+        const source = signal.source === "local" ? "브라우저 규칙" : state.mode === "gpt" ? "AI 분석" : "브라우저 규칙";
+        const who = signal.human_confirmed ? "사람이 확정" : "규칙 제안";
+        return `
+          <article class="review-item">
+            <b>${escapeHtml(signal.clusterName)} · ${signal.strength}(${who})</b>
+            <p>"${escapeHtml(signal.raw)}"</p>
+            <div class="status-line"><span>${escapeHtml(decisionLabel(rule.decisionType))}</span><span>${source} · ${escapeHtml(signal.evidence_reason)}</span></div>
+            <div class="review-actions inline" aria-label="강도 확정">
+              ${["strong", "medium", "weak"].map((level) => `<button class="mini-btn secondary" data-confirm-id="${escapeHtml(signal.id)}" data-confirm-level="${level}">${level}로 확정</button>`).join("")}
+            </div>
+          </article>`;
+      }).join("");
+      list.querySelectorAll("[data-confirm-id]").forEach((button) => button.addEventListener("click", () => {
+        state.confirmedStrength.set(button.dataset.confirmId, button.dataset.confirmLevel);
+        renderAll();
+      }));
+    }
+
+    function confirmStrength(level) {
+      if (!state.currentSignalId) return;
+      state.confirmedStrength.set(state.currentSignalId, level);
+      renderAll();
+    }
+
     function renderAll() {
-      state.signals = state.mode === "gpt" && state.gptSignals.length ? state.gptSignals : state.inquiries.map(toSignal);
+      const base = state.mode === "gpt" && state.gptSignals.length ? state.gptSignals : state.inquiries.map(toSignal);
+      state.signals = applyConfirmations(base, state.confirmedStrength, (signal) => priorityOf(categoryRules[signal.category] || categoryRules.other, signal.strength));
       state.clusters = buildClusters();
+      renderMyResults();
       state.selectedCluster = Math.min(state.selectedCluster, Math.max(0, state.clusters.length - 1));
       renderMetrics();
       renderMap();
@@ -431,6 +488,7 @@
       const fresh = imported.filter((item) => !existingIds.has(item.id));
       if (fresh.length) state.inquiries = [...state.inquiries, ...fresh];
       const records = (imported.length ? imported : state.inquiries.slice(-12)).slice(0, 18);
+      state.myIds = new Set(imported.map((item) => item.id));
       setWorkflowStage(0, `${records.length}개 문의를 hplan 분석 대상으로 준비했습니다.`);
       setRunMeta({ engine: "hplan 분석 엔진", records: records.length, latency: "running", gate: "evidence" });
       try {
@@ -466,7 +524,11 @@
       } catch (error) {
         state.mode = "local";
         state.gptSignals = [];
-        setWorkflowStage(5, `서버 분석 실패: ${error.message}. 로컬 기준으로 갱신했습니다.`);
+        // 정적 사이트에는 /api/classify 가 없어 HTML 이 돌아오고 JSON 해석이 실패한다
+        const noServer = error instanceof SyntaxError || /Failed to fetch|NetworkError/.test(error.message);
+        setWorkflowStage(5, noServer
+          ? "이 페이지에는 AI 분석 서버가 연결돼 있지 않아 브라우저 규칙으로 분석했습니다."
+          : `AI 분석에 실패해(${error.message}) 브라우저 규칙으로 분석했습니다.`);
         setRunMeta({ engine: "로컬 기준 분석", latency: "fallback", gate: "evidence" });
         renderAll();
       }
@@ -484,17 +546,18 @@
         state.apiReady = Boolean(data.openai_key);
         state.apiModel = data.model || "-";
         const status = document.getElementById("apiStatus");
-        status.textContent = state.apiReady ? "분석 가능" : "서버 연결 필요";
+        status.textContent = state.apiReady ? "AI 분석 가능" : "AI 분석 서버 없음";
         status.classList.toggle("ready", state.apiReady);
         status.classList.toggle("error", !state.apiReady);
-        document.getElementById("modelName").textContent = state.apiReady ? "분석 엔진 준비" : "로컬 기준만 사용";
-        document.getElementById("modelMetric").textContent = state.apiReady ? "Radar → hplan 개선 후보" : "서버 연결 필요";
-        addLog(state.apiReady ? "서버 분석 엔진 연결 준비 완료" : "분석 키가 없어 로컬 기준만 사용합니다.");
+        document.getElementById("modelName").textContent = state.apiReady ? "AI 분석 준비됨" : "브라우저 규칙으로 분석";
+        document.getElementById("modelMetric").textContent = state.apiReady ? "Radar → hplan 개선 후보" : "브라우저 규칙으로 분석 중";
+        addLog(state.apiReady ? "AI 분석 서버 연결 준비 완료" : "AI 분석 서버나 키가 없어 브라우저 규칙으로 분석합니다.");
       } catch (error) {
         const status = document.getElementById("apiStatus");
-        status.textContent = "static server";
+        status.textContent = "AI 분석 서버 없음";
         status.classList.add("error");
-        addLog("API 서버가 아니라 정적 서버로 열려 있습니다. server.py로 실행해야 서버 분석이 동작합니다.");
+        document.getElementById("modelName").textContent = "브라우저 규칙으로 분석";
+        addLog("이 페이지에는 AI 분석 서버가 없어 브라우저 규칙으로 분석합니다. AI 분석은 server.py를 직접 실행했을 때만 켜집니다.");
       }
     }
 
@@ -552,9 +615,14 @@
     });
 
     document.getElementById("processImport").addEventListener("click", runGptClassification);
+    ["strong", "medium", "weak"].forEach((level) => {
+      document.getElementById(`confirm-${level}`).addEventListener("click", () => confirmStrength(level));
+    });
     document.getElementById("localRefresh").addEventListener("click", () => {
       const imported = collectImportRecords();
-      state.inquiries = [...state.inquiries, ...imported];
+      const known = new Set(state.inquiries.map((item) => item.id));
+      state.inquiries = [...state.inquiries, ...imported.filter((item) => !known.has(item.id))];
+      state.myIds = new Set(imported.map((item) => item.id));
       state.selectedCluster = 0;
       state.mode = "local";
       state.gptSignals = [];
