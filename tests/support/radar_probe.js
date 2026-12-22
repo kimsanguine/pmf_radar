@@ -66,6 +66,12 @@ process.stdin.on("end", () => {
     process.stdout.write(JSON.stringify(vm.runInContext("Object.keys(categoryRules)", sandbox)));
     return;
   }
+  if (request.eval) {
+    // 시험 전용: 브라우저 스크립트 안에서 식을 계산한다. args 는 JSON 으로 받은 값이다.
+    const run = vm.runInContext(`(args) => (${request.eval.expr})`, sandbox);
+    process.stdout.write(JSON.stringify(run(request.eval.args || [])));
+    return;
+  }
   if (request.parse) {
     const run = vm.runInContext(
       `(kind, text) => (kind === "manual" ? parseManualImport(text) : kind === "csv" ? parseCsvText(text) : parseJsonRecords(text))`,

@@ -262,3 +262,50 @@ function applyConfirmations(signals, confirmed, repriority) {
     return repriority ? { ...next, priority: repriority(next) } : next;
   });
 }
+
+/* 사람이 확정한 강도를 브라우저에 저장하고 불러온다. 저장하는 것은 id 와 강도뿐이라 문의 원문은 남지 않는다.
+ * 저장소의 값은 믿지 않는다: 올바른 강도만 받고, 깨진 값은 빈 목록으로 본다. */
+function serializeConfirmations(confirmed) {
+  return JSON.stringify(Object.fromEntries(confirmed));
+}
+
+function restoreConfirmations(text) {
+  const restored = new Map();
+  try {
+    const data = JSON.parse(text);
+    if (data && typeof data === "object") {
+      Object.entries(data).forEach(([id, level]) => {
+        if (["strong", "medium", "weak"].includes(level)) restored.set(id, level);
+      });
+    }
+  } catch (error) {
+    // 저장된 값이 없거나 깨졌으면 빈 목록으로 시작한다
+  }
+  return restored;
+}
+
+/* AI(서버)가 고른 카테고리와 브라우저 규칙이 고른 카테고리가 다르면 표시만 한다.
+ * 어느 쪽도 확정하지 않으므로 category 는 AI 값 그대로 두고, 사람이 확인하도록 disagreement 를 붙인다.
+ * 규칙이 대신 채운 신호(source: local)는 비교 대상이 아니다. */
+function flagDisagreements(signals) {
+  return signals.map((signal) => {
+    if (signal.source === "local" || !signal.raw) return signal;
+    const rule = inferCategory({ message: signal.raw });
+    return rule === signal.category ? signal : { ...signal, disagreement: { rule, ai: signal.category } };
+  });
+}
+
+/* 내보내기와 화면에서 쓰는 사람 확인 목록: AI와 규칙이 다른 문의, 사람이 강도를 확정한 문의 */
+function reviewNotes(signals) {
+  const name = (category) => (categoryRules[category] || categoryRules.other).name;
+  return signals.flatMap((signal) => {
+    const lines = [];
+    if (signal.disagreement) {
+      lines.push(`- ${signal.segment}: AI=${name(signal.disagreement.ai)}, 규칙=${name(signal.disagreement.rule)} (사람이 분류를 확인)`);
+    }
+    if (signal.human_confirmed) {
+      lines.push(`- ${signal.segment}: 강도 ${signal.strength}(사람이 확정) / ${signal.evidence_reason}`);
+    }
+    return lines;
+  });
+}

@@ -22,6 +22,21 @@
       { id: "inq-049", channel: "mock_kakao", segment: "강의 팬", message: "와 이건 진짜 멋집니다. 그냥 툴 강의가 아니라 일하는 방식이 바뀌는 느낌이에요.", label_hint: "praise" }
     ];
 
+    const CONFIRM_KEY = "radar_confirmed_strength_v1";
+
+    /* 개인 정보 보호 모드 등에서 저장소를 못 쓰는 브라우저가 있어 읽고 쓰기를 막아 둔다. */
+    function readStored(key) {
+      try { return window.localStorage.getItem(key); } catch (error) { return null; }
+    }
+
+    function writeStored(key, value) {
+      try { window.localStorage.setItem(key, value); } catch (error) { /* 저장 못 해도 화면은 계속 동작 */ }
+    }
+
+    function saveConfirmations() {
+      writeStored(CONFIRM_KEY, serializeConfirmations(state.confirmedStrength));
+    }
+
     const state = {
       inquiries: [],
       signals: [],
@@ -35,7 +50,7 @@
       apiModel: "-",
       selectedCluster: 0,
       reviewStatus: new Map(),
-      confirmedStrength: new Map(),
+      confirmedStrength: restoreConfirmations(readStored(CONFIRM_KEY)),
       myIds: new Set(),
       currentSignalId: null
     };
@@ -335,7 +350,7 @@
               <button class="mini-btn" data-approve-draft="${signal.id}">승인</button>
               <button class="mini-btn secondary" data-escalate-draft="${signal.id}">검토</button>
             </div>
-            <div class="status-line"><span>${signal.channel} · ${signal.strength}</span><span>${status}</span></div>
+            <div class="status-line"><span>${signal.channel} · ${signal.strength}${signal.disagreement ? " · AI와 규칙 의견 다름" : ""}</span><span>${status}</span></div>
           </article>
         `;
       }).join("");
@@ -403,7 +418,10 @@
         ]),
         "",
         "## Human review queue",
-        ...filteredSignals().filter((signal) => signal.decisionType !== "hold").slice(0, 5).map((signal) => `- [${state.reviewStatus.get(signal.id) || "pending"}] ${signal.segment}: ${signal.replyEdited || signal.reply}`)
+        ...filteredSignals().filter((signal) => signal.decisionType !== "hold").slice(0, 5).map((signal) => `- [${state.reviewStatus.get(signal.id) || "pending"}] ${signal.segment}: ${signal.replyEdited || signal.reply}`),
+        "",
+        "## 사람 확인 목록 (AI와 규칙이 다르게 본 문의, 사람이 강도를 확정한 문의)",
+        ...(reviewNotes(state.signals).length ? reviewNotes(state.signals) : ["- 없음"])
       ];
       document.getElementById("markdownExport").value = lines.join("\n");
     }
@@ -414,7 +432,8 @@
       const list = document.getElementById("myResultsList");
       const mine = state.signals.filter((signal) => state.myIds.has(signal.id));
       card.hidden = mine.length === 0;
-      document.getElementById("myResultsCount").textContent = `${mine.length}건`;
+      const needCheck = mine.filter((signal) => signal.disagreement).length;
+      document.getElementById("myResultsCount").textContent = `${mine.length}건${needCheck ? ` · 사람 확인 필요 ${needCheck}건` : ""}`;
       list.innerHTML = mine.map((signal) => {
         const rule = categoryRules[signal.category] || categoryRules.other;
         const source = signal.source === "local" ? "브라우저 규칙" : state.mode === "gpt" ? "AI 분석" : "브라우저 규칙";
@@ -423,6 +442,7 @@
           <article class="review-item">
             <b>${escapeHtml(signal.clusterName)} · ${signal.strength}(${who})</b>
             <p>"${escapeHtml(signal.raw)}"</p>
+            ${signal.disagreement ? `<p class="adapter-note">AI 분류: "${escapeHtml(categoryRules[signal.disagreement.ai].name)}" / 브라우저 규칙 분류: "${escapeHtml(categoryRules[signal.disagreement.rule].name)}". 어느 쪽이 맞는지 사람이 확인해 주세요.</p>` : ""}
             <div class="status-line"><span>${escapeHtml(decisionLabel(rule.decisionType))}</span><span>${source} · ${escapeHtml(signal.evidence_reason)}</span></div>
             <div class="review-actions inline" aria-label="강도 확정">
               ${["strong", "medium", "weak"].map((level) => `<button class="mini-btn secondary" data-confirm-id="${escapeHtml(signal.id)}" data-confirm-level="${level}">${level}로 확정</button>`).join("")}
@@ -431,6 +451,7 @@
       }).join("");
       list.querySelectorAll("[data-confirm-id]").forEach((button) => button.addEventListener("click", () => {
         state.confirmedStrength.set(button.dataset.confirmId, button.dataset.confirmLevel);
+        saveConfirmations();
         renderAll();
       }));
     }
@@ -438,6 +459,7 @@
     function confirmStrength(level) {
       if (!state.currentSignalId) return;
       state.confirmedStrength.set(state.currentSignalId, level);
+      saveConfirmations();
       renderAll();
     }
 
@@ -507,7 +529,9 @@
         state.mode = "gpt";
         state.apiModel = data.run_summary?.model || state.apiModel;
         const merged = fillMissingSignals(records, (data.signals || []).map(mapApiSignal), toSignal);
-        state.gptSignals = merged.signals;
+        state.gptSignals = flagDisagreements(merged.signals);
+        const disagreed = state.gptSignals.filter((signal) => signal.disagreement).length;
+        if (disagreed) addLog(`AI와 브라우저 규칙의 분류가 다른 문의가 ${disagreed}건 있어 사람 확인으로 표시했습니다.`);
         if (merged.filledIds.length) addLog(`서버 분석이 ${merged.filledIds.length}건을 빠뜨려 로컬 규칙으로 채웠습니다.`);
         state.gptBacklog = data.backlog || [];
         state.selectedCluster = 0;
