@@ -448,7 +448,9 @@
         if (!response.ok || !data.ok) throw new Error(data.error || data.detail || "classification failed");
         state.mode = "gpt";
         state.apiModel = data.run_summary?.model || state.apiModel;
-        state.gptSignals = (data.signals || []).map(mapApiSignal);
+        const merged = fillMissingSignals(records, (data.signals || []).map(mapApiSignal), toSignal);
+        state.gptSignals = merged.signals;
+        if (merged.filledIds.length) addLog(`서버 분석이 ${merged.filledIds.length}건을 빠뜨려 로컬 규칙으로 채웠습니다.`);
         state.gptBacklog = data.backlog || [];
         state.selectedCluster = 0;
         setWorkflowStage(4, `${state.gptSignals.length}개 evidence를 답변 초안 또는 운영자 검토로 분기했습니다.`);

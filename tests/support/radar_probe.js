@@ -66,5 +66,14 @@ process.stdin.on("end", () => {
     process.stdout.write(JSON.stringify(vm.runInContext("Object.keys(categoryRules)", sandbox)));
     return;
   }
+  if (request.fill_missing) {
+    const { records, api_ids: apiIds } = request.fill_missing;
+    const run = vm.runInContext(
+      `(records, apiIds) => fillMissingSignals(records, apiIds.map((id) => ({ id })), toSignal)`,
+      sandbox,
+    );
+    process.stdout.write(JSON.stringify(run(records, apiIds)));
+    return;
+  }
   process.stdout.write(JSON.stringify(probe(request.messages, request.label_hint)));
 });

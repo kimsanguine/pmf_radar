@@ -86,3 +86,26 @@ def test_build_is_not_shown_as_a_confirmed_decision():
     result = run_browser_probe(["실습 4번에서 같은 에러가 세 번째예요."], "other")[0]
     assert result["label"] != "BUILD"
     assert "인터뷰" in result["label"]
+
+
+def test_inquiries_the_server_dropped_are_filled_by_local_rules():
+    """모델이 문의 몇 건을 응답에서 빠뜨리는 일이 실제로 있었다(60건 중 2건). 빠진 문의가 화면에서 조용히
+    사라지면 운영자는 그 문의가 있었는지도 모른다."""
+    import json
+    import subprocess
+
+    records = [
+        {"id": "r1", "message": "결제가 두 번 됐어요"},
+        {"id": "r2", "message": "택배가 열흘째 안 와요"},
+        {"id": "r3", "message": "앱이 자꾸 꺼져요"},
+    ]
+    done = subprocess.run(
+        ["node", str(Path(__file__).resolve().parent / "support" / "radar_probe.js")],
+        input=json.dumps({"fill_missing": {"records": records, "api_ids": ["r1", "r3"]}}),
+        capture_output=True, text=True, check=True,
+    )
+    result = json.loads(done.stdout)
+    assert [s["id"] for s in result["signals"]] == ["r1", "r3", "r2"]
+    assert result["filledIds"] == ["r2"]
+    filled = next(s for s in result["signals"] if s["id"] == "r2")
+    assert filled["source"] == "local" and filled["category"] == "delivery"

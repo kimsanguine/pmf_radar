@@ -236,3 +236,13 @@ const decisionLabels = {
 function decisionLabel(type) {
   return decisionLabels[type] || String(type).toUpperCase();
 }
+
+/* 서버(모델)가 응답에서 빠뜨린 문의를 로컬 규칙으로 채운다. 빠진 문의가 화면에서 조용히 사라지지 않게 한다.
+ * 채운 신호에는 source: "local" 을 붙여 서버 분석과 구분한다. */
+function fillMissingSignals(records, apiSignals, toLocal) {
+  const have = new Set(apiSignals.map((signal) => signal.id));
+  const filled = records
+    .filter((record) => !have.has(record.id))
+    .map((record, index) => ({ ...toLocal(record, index), source: "local" }));
+  return { signals: [...apiSignals, ...filled], filledIds: filled.map((signal) => signal.id) };
+}
