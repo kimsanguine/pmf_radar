@@ -61,6 +61,10 @@ const probe = vm.runInContext(
 let input = "";
 process.stdin.on("data", (chunk) => (input += chunk));
 process.stdin.on("end", () => {
-  const { messages, label_hint: labelHint } = JSON.parse(input);
-  process.stdout.write(JSON.stringify(probe(messages, labelHint)));
+  const request = JSON.parse(input);
+  if (request.list_categories) {
+    process.stdout.write(JSON.stringify(vm.runInContext("Object.keys(categoryRules)", sandbox)));
+    return;
+  }
+  process.stdout.write(JSON.stringify(probe(request.messages, request.label_hint)));
 });

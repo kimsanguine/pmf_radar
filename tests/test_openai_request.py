@@ -74,5 +74,20 @@ class OpenAIRequestTests(unittest.TestCase):
         self.assertEqual(records, self.RECORDS)
 
 
+class SchemaCategoryTests(unittest.TestCase):
+    def test_model_can_answer_every_category_the_screen_knows(self) -> None:
+        """모델 응답 스키마의 category 선택지가 화면의 categoryRules 와 다르면, 모델은 배송이나 결제 오류 같은
+        카테고리를 아예 고를 수 없어 엉뚱한 곳(other 등)으로 밀어 넣게 된다."""
+        import subprocess
+
+        done = subprocess.run(
+            ["node", str(Path(__file__).resolve().parent / "support" / "radar_probe.js")],
+            input=json.dumps({"list_categories": True}), capture_output=True, text=True, check=True,
+        )
+        screen = set(json.loads(done.stdout))
+        model = set(server.SIGNAL_SCHEMA["properties"]["signals"]["items"]["properties"]["category"]["enum"])
+        self.assertEqual(screen, model)
+
+
 if __name__ == "__main__":
     unittest.main()
